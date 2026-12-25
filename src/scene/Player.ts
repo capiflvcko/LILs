@@ -35,6 +35,52 @@ function createNearestTexture(
   return texture;
 }
 
+function drawMusicGear(ctx: CanvasRenderingContext2D, view: PlayerView) {
+  const dark = '#24262c';
+  const metal = '#a4a8b1';
+  const highlight = '#d9dce2';
+  const accent = '#ee8e35';
+  const block = (color: string, x: number, y: number, w: number, h: number) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, w, h);
+  };
+
+  // Headphones rest below the face so the eyes remain readable from above.
+  if (view === 'side') {
+    block(metal, 17, 29, 10, 2);
+    block(dark, 23, 29, 5, 7);
+    block(highlight, 25, 31, 2, 2);
+  } else {
+    block(metal, 16, 29, 16, 2);
+    block(dark, 14, 29, 5, 8);
+    block(dark, 29, 29, 5, 8);
+    block(highlight, 15, 31, 2, 3);
+    block(highlight, 31, 31, 2, 3);
+  }
+
+  // A short stepped strap reads as a diagonal at the sprite's small size.
+  if (view === 'side') {
+    block(metal, 23, 35, 2, 5);
+    block(metal, 21, 40, 2, 5);
+    block(metal, 19, 45, 2, 3);
+    block(dark, 17, 46, 9, 8);
+    block(metal, 18, 47, 6, 1);
+    block(accent, 24, 49, 1, 3);
+  } else {
+    const reverse = view === 'back';
+    for (let i = 0; i < 5; i++) {
+      block(metal, reverse ? 31 - i * 3 : 15 + i * 3, 36 + i * 3, 2, 3);
+    }
+    const bagX = reverse ? 12 : 9;
+    block(dark, bagX, 47, 11, 9);
+    block(metal, bagX + 1, 48, 8, 1);
+    block(accent, bagX + 9, 50, 1, 4);
+    block(highlight, bagX + 4, 51, 1, 3);
+    block(highlight, bagX + 6, 50, 1, 4);
+    block(highlight, bagX + 8, 51, 1, 3);
+  }
+}
+
 function createPlayerTexture(view: PlayerView, variant: 'idle' | 'step-left' | 'step-right') {
   return createNearestTexture(48, 72, ctx => {
     const maskDark = '#3a3b40';
@@ -155,6 +201,7 @@ function createPlayerTexture(view: PlayerView, variant: 'idle' | 'step-left' | '
       ctx.fillStyle = sole;
       ctx.fillRect(leftLegX - 1, leftShoeY + 4, 8, 1);
       ctx.fillRect(rightLegX - 1, rightShoeY + 4, 8, 1);
+      drawMusicGear(ctx, view);
       return;
     }
 
@@ -265,6 +312,7 @@ function createPlayerTexture(view: PlayerView, variant: 'idle' | 'step-left' | '
       ctx.fillStyle = sole;
       ctx.fillRect(backLegX, backShoeY + 4, 6, 1);
       ctx.fillRect(frontLegX, frontShoeY + 4, 7, 1);
+      drawMusicGear(ctx, view);
       return;
     }
 
@@ -389,6 +437,7 @@ function createPlayerTexture(view: PlayerView, variant: 'idle' | 'step-left' | '
     ctx.fillStyle = sole;
     ctx.fillRect(leftLegX - 1, leftShoeY + 4, 8, 1);
     ctx.fillRect(rightLegX - 1, rightShoeY + 4, 8, 1);
+    drawMusicGear(ctx, view);
   });
 }
 
