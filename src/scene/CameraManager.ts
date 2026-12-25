@@ -10,9 +10,9 @@ export class CameraManager {
   private readonly moveQuaternion = new THREE.Quaternion();
   private readonly snappedCameraPosition = new THREE.Vector3();
   private readonly rotatedOffset = new THREE.Vector3();
-  private readonly frustumHeight = 26;
+  private readonly frustumHeight = 17;
   private readonly dragSensitivity = 0.008;
-  private azimuth = Math.PI / 4;
+  private azimuth = -Math.PI / 4 - 0.58;
   private isDragging = false;
   private lastPointerX = 0;
 
@@ -53,6 +53,7 @@ export class CameraManager {
     this.rotatedOffset.copy(this.baseFollowOffset).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.azimuth);
     this.desiredCameraPosition.copy(this.desiredLookTarget).add(this.rotatedOffset);
 
+    if (!this.camera.position.lengthSq()) this.camera.position.copy(this.desiredCameraPosition);
     this.camera.position.lerp(this.desiredCameraPosition, 0.14);
     this.snappedCameraPosition.set(
       Math.round(this.camera.position.x * 6) / 6,

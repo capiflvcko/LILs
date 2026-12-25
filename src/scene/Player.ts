@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 
 const SPEED = 5;
-const FRONT_VIEW_YAW = Math.PI / 2;
+const FRONT_VIEW_YAW = 0.58;
 
 
 type PlayerView = 'front' | 'back' | 'side';
@@ -33,31 +33,42 @@ function createPlayerTexture(view: PlayerView, variant: 'idle' | 'step-left' | '
   const { left, right, center } = poses[view];
   const step = variant === 'idle' ? 0 : variant === 'step-left' ? 1 : -1;
   // Shorter legs and a wider upper body match the small overworld portrait.
-  const waist = 248;
-  const width = (right - left) * 0.59;
-  const x = 120 - (center - left) * 0.59;
+  const waist = 282;
+  const width = (right - left) * 0.64;
+  const x = 120 - (center - left) * 0.64;
   const legHeight = canvas.height - waist;
   if (view === 'side') {
-    // The profile has one visible leg. Swing the far leg behind it.
-    for (const far of [true, false]) {
+    // Trace the street portrait in atlas coordinates, excluding its pavement and shadow.
+    ctx.scale(1.68, 1.88);
+    ctx.translate(-1150, -197);
+    const jacket = new Path2D('M1193 223 L1200 214 1207 206 1221 199 1251 199 1263 205 1273 216 1278 224 1278 250 1273 253 1278 257 1276 273 1265 287 1269 306 1271 329 1260 336 1260 350 1240 361 1196 355 1178 343 1178 318 1191 293 1187 287 1188 273 1204 266 1193 255Z');
+    const leg = new Path2D('M1193 347 L1241 349 1239 379 1245 385 1244 398 1239 403 1219 403 1196 391 1196 383 1200 362Z');
+    for (const direction of [-1, 1]) {
       ctx.save();
-      ctx.translate(120, waist);
-      ctx.rotate((far ? 1 : -1) * step * 0.28);
-      if (far) ctx.filter = 'brightness(68%)';
-      ctx.drawImage(sheet, left, 559, right - left, 400,
-        x - 120, -5, width, legHeight + 5);
+      ctx.translate(1217, 350);
+      ctx.rotate(step * direction * 0.36);
+      ctx.translate(-1217, -350);
+      ctx.clip(leg);
+      if (direction < 0) ctx.filter = 'brightness(65%)';
+      ctx.drawImage(sheet, 0, 0);
       ctx.restore();
     }
+    ctx.clip(jacket);
+    ctx.drawImage(sheet, 0, 0);
   } else {
     for (const dir of [-1, 1]) {
       const start = dir < 0 ? left : center;
       const w = dir < 0 ? center - left : right - center;
       const lift = step === dir ? 17 : 0;
       ctx.drawImage(sheet, start, 559, w, 400,
-        120 + (start - center) * 0.59, waist - 5, w * 0.59, legHeight + 5 - lift);
+        120 + (start - center) * 0.64, waist - 5, w * 0.64, legHeight + 5 - lift);
     }
   }
-  ctx.drawImage(sheet, left, 61, right - left, 510, x, 0, width, waist);
+  if (view !== 'side') {
+    ctx.drawImage(sheet, left, 236, right - left, 335, x, 152, width, waist - 152);
+    // Larger mask and a compact torso in the same proportions as the street view.
+    ctx.drawImage(sheet, center - 80, 64, 160, 192, 31, 0, 178, 165);
+  }
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.magFilter = THREE.NearestFilter;
@@ -74,7 +85,7 @@ export class Player {
   private readonly spriteRig: THREE.Group;
   private readonly spriteMaterial: THREE.MeshBasicMaterial;
   private readonly shadow: THREE.Mesh;
-  private readonly baseSpriteScale = new THREE.Vector3(3, 4.8, 1);
+  private readonly baseSpriteScale = new THREE.Vector3(3.15, 4.8, 1);
   private readonly frameTextures = {
     front: {
       idle: createPlayerTexture('front', 'idle'),
@@ -114,12 +125,12 @@ export class Player {
     this.mesh.add(this.head);
 
     this.shadow = new THREE.Mesh(
-      new THREE.CircleGeometry(0.96, 24),
+      new THREE.CircleGeometry(1.12, 24),
       new THREE.MeshBasicMaterial({ color: 0x2d2319, transparent: true, opacity: 0.26 })
     );
     this.shadow.rotation.x = -Math.PI / 2;
     this.shadow.rotation.z = 0.55;
-    this.shadow.position.set(-0.08, -0.73, 0.08);
+    this.shadow.position.set(0, -0.73, 0);
     this.mesh.add(this.shadow);
 
     const planeGeometry = new THREE.PlaneGeometry(this.baseSpriteScale.x, this.baseSpriteScale.y);
@@ -127,7 +138,7 @@ export class Player {
     this.spriteRig = new THREE.Group();
     this.spriteMaterial = new THREE.MeshBasicMaterial({
       map: this.frameTextures.front.idle,
-      alphaTest: 0.82,
+      alphaTest: 0.72,
       side: THREE.DoubleSide,
       toneMapped: false
     });
@@ -335,9 +346,9 @@ export class Player {
       1 + (this.ridingSkateboard ? 0.02 : 0),
       1
     );
-    this.shadow.scale.set(1 - Math.abs(bob) * 0.6, 0.72, 1);
+    this.shadow.scale.set(1 - Math.abs(bob) * 0.6, 0.94, 1);
     this.shadow.rotation.z = 0.55;
-    (this.shadow.material as THREE.MeshBasicMaterial).opacity = this.ridingSkateboard ? 0.18 : 0.26;
+    (this.shadow.material as THREE.MeshBasicMaterial).opacity = this.ridingSkateboard ? 0.22 : 0.54;
 
     const activeFrames = this.frameTextures[this.activeView];
     const walking = this.isMoving && !this.ridingSkateboard;

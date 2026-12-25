@@ -1,3 +1,4 @@
+import { addRecordShop } from './RecordShop';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 
@@ -1699,6 +1700,10 @@ export async function loadWorld(scene: THREE.Scene, world: RAPIER.World) {
       group.add(labelSprite);
     }
 
+    if (x === -20 && z === 14) {
+      group.clear();
+      addRecordShop(group, scene, addFixedCuboid);
+    }
     scene.add(group);
     const occluderMaterials: Array<THREE.MeshBasicMaterial | THREE.MeshToonMaterial> = [];
     group.traverse(child => {
@@ -1861,7 +1866,7 @@ export async function loadWorld(scene: THREE.Scene, world: RAPIER.World) {
   addBench(12.5, 4.5, Math.PI);
 
   addCrates(22.5, -1.5);
-  addCrates(-23.5, 17.5);
+
 
   [
     [-30, -26, 1.2],
@@ -1896,7 +1901,7 @@ export async function loadWorld(scene: THREE.Scene, world: RAPIER.World) {
     [11, -23],
     [13, -13],
     [-23, 3],
-    [-24, 19],
+
     [24, 19],
     [23, 3],
     [-8, 18],
@@ -1910,7 +1915,7 @@ export async function loadWorld(scene: THREE.Scene, world: RAPIER.World) {
   addNpc(3.2, -24.4, 'cap', 'x', 1.3, 0.44, 3.2, -1, 1.96);
   addNpc(-3.8, -6.2, 'fighter', 'z', 1.1, 0.36, 1.6, 1, 2.14);
 
-  const skateboardBasePosition = new THREE.Vector3(4.6, 0.08, 20.6);
+  const skateboardBasePosition = new THREE.Vector3(-16.4, 0.08, 23.8);
   let skateboardMounted = false;
 
   const skateboardShadow = new THREE.Mesh(
@@ -1984,35 +1989,7 @@ export async function loadWorld(scene: THREE.Scene, world: RAPIER.World) {
   studioPadFill.position.set(0, 0.055, -22);
   scene.add(studioPadFill);
 
-  const selector = new THREE.Mesh(
-    new THREE.RingGeometry(0.72, 0.92, 4),
-    new THREE.MeshBasicMaterial({
-      color: 0xffffff,
-      transparent: true,
-      opacity: 0.76,
-      side: THREE.DoubleSide
-    })
-  );
-  selector.rotation.x = -Math.PI / 2;
-  selector.rotation.z = Math.PI / 4;
-  selector.position.y = 0.05;
-  scene.add(selector);
-
-  const selectorFill = new THREE.Mesh(
-    new THREE.PlaneGeometry(1.1, 1.1),
-    new THREE.MeshBasicMaterial({
-      color: 0xffffff,
-      transparent: true,
-      opacity: 0.1,
-      side: THREE.DoubleSide
-    })
-  );
-  selectorFill.rotation.x = -Math.PI / 2;
-  selectorFill.rotation.z = Math.PI / 4;
-  selectorFill.position.y = 0.045;
-  scene.add(selectorFill);
-
-  const spawn = new THREE.Vector3(0, 0.95, 22);
+  const spawn = new THREE.Vector3(-19, 0.95, 21.6);
   let time = 0;
 
   function tick(playerPos: THREE.Vector3, cameraPos?: THREE.Vector3) {
@@ -2024,10 +2001,6 @@ export async function loadWorld(scene: THREE.Scene, world: RAPIER.World) {
     daylight = THREE.MathUtils.lerp(daylight, targetDaylight, 0.02);
     time += 0.016;
 
-    const snappedX = Math.round(playerPos.x / TILE_SIZE) * TILE_SIZE;
-    const snappedZ = Math.round(playerPos.z / TILE_SIZE) * TILE_SIZE;
-    selector.position.set(snappedX, 0.05, snappedZ);
-    selectorFill.position.set(snappedX, 0.045, snappedZ);
 
     backgroundColor.copy(dayBackground).lerp(nightBackground, 1 - daylight);
     fogColor.copy(dayFogColor).lerp(nightFogColor, 1 - daylight);
