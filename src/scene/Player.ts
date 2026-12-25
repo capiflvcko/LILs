@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 
 const SPEED = 5;
+// Match the town's pedestrians (1.96–2.14) while preserving the artwork's aspect ratio.
+const PLAYER_HEIGHT = 2.05;
+const ART_SCALE = PLAYER_HEIGHT / 4.8;
 const FRONT_VIEW_YAW = 0.58;
 
 
@@ -85,7 +88,7 @@ export class Player {
   private readonly spriteRig: THREE.Group;
   private readonly spriteMaterial: THREE.MeshBasicMaterial;
   private readonly shadow: THREE.Mesh;
-  private readonly baseSpriteScale = new THREE.Vector3(3.15, 4.8, 1);
+  private readonly baseSpriteScale = new THREE.Vector3(3.15 * ART_SCALE, PLAYER_HEIGHT, 1);
   private readonly frameTextures = {
     front: {
       idle: createPlayerTexture('front', 'idle'),
@@ -125,7 +128,7 @@ export class Player {
     this.mesh.add(this.head);
 
     this.shadow = new THREE.Mesh(
-      new THREE.CircleGeometry(1.12, 24),
+      new THREE.CircleGeometry(1.12 * ART_SCALE, 24),
       new THREE.MeshBasicMaterial({ color: 0x2d2319, transparent: true, opacity: 0.26 })
     );
     this.shadow.rotation.x = -Math.PI / 2;
@@ -332,10 +335,10 @@ export class Player {
 
     const bobStrength = this.ridingSkateboard ? (this.isMoving ? 0.025 : 0.008) : this.isMoving ? 0.06 : 0.02;
     const rideLift = this.ridingSkateboard ? 0.08 : 0;
-    const bob = Math.sin(this.bobTime) * bobStrength;
+    const bob = Math.sin(this.bobTime) * bobStrength * ART_SCALE;
     const walkSway = this.isMoving ? Math.sin(this.bobTime * 0.5) * 0.03 : 0;
     const stridePhase = Math.sin(this.bobTime);
-    const hipShift = this.isMoving ? stridePhase * 0.05 : 0;
+    const hipShift = this.isMoving ? stridePhase * 0.05 * ART_SCALE : 0;
     const walkTurn = this.isMoving ? stridePhase * 0.016 : 0;
     this.head.position.y = 0.92 + rideLift + bob * 0.35;
     this.head.position.x = -hipShift * 0.18;

@@ -1919,7 +1919,7 @@ export async function loadWorld(scene: THREE.Scene, world: RAPIER.World) {
   let skateboardMounted = false;
 
   const skateboardShadow = new THREE.Mesh(
-    new THREE.PlaneGeometry(2.6, 0.9),
+    new THREE.PlaneGeometry(1.28, 0.44),
     new THREE.MeshBasicMaterial({
       color: 0x24301f,
       transparent: true,
@@ -1933,7 +1933,7 @@ export async function loadWorld(scene: THREE.Scene, world: RAPIER.World) {
   scene.add(skateboardShadow);
 
   const skateboardBoard = new THREE.Mesh(
-    new THREE.PlaneGeometry(2.5, 0.82),
+    new THREE.PlaneGeometry(1.22, 0.4),
     new THREE.MeshBasicMaterial({
       map: skateboardTexture,
       transparent: true,
@@ -1960,7 +1960,7 @@ export async function loadWorld(scene: THREE.Scene, world: RAPIER.World) {
   skateboardHitTarget.rotation.z = Math.PI / 4;
   skateboardHitTarget.position.set(skateboardBasePosition.x, 0.12, skateboardBasePosition.z);
   scene.add(skateboardHitTarget);
-  registerHoverTarget(skateboardBoard, skateboardBasePosition.x, skateboardBasePosition.z, 1.28);
+  registerHoverTarget(skateboardBoard, skateboardBasePosition.x, skateboardBasePosition.z, 0.74);
 
   const studioPadMaterial = new THREE.MeshBasicMaterial({
     color: 0xff8b61,

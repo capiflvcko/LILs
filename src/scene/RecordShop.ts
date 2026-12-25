@@ -92,9 +92,10 @@ export function addRecordShop(shop:THREE.Group, scene:THREE.Scene, collide:Colli
     }
   }
   box(shop,-0.26,2.16,4.1,2.12,4.32,0.26,ink);
-  box(shop,-0.26,2.23,4.27,1.72,3.9,0.1,slate);
-  box(shop,-0.26,2.75,4.35,1.4,2.36,0.07,0xa66850);
-  box(shop,0.31,1.85,4.44,0.1,0.7,0.12,brass);
+  box(shop,-0.26,3.69,4.27,1.72,0.82,0.1,0xe8af71);
+  box(shop,-0.26,1.58,4.27,1.72,3.05,0.1,slate);
+  box(shop,-0.26,1.95,4.35,1.4,1.82,0.07,0xa66850);
+  box(shop,0.31,1.2,4.44,0.1,0.7,0.12,brass);
   const logo=paint(128,18,c=>{
     c.fillStyle='#302b3d';c.fillRect(0,0,128,18);
     c.fillStyle='#ffd59a';c.font='bold 13px monospace';c.textAlign='center';

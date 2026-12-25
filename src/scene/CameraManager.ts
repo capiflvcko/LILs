@@ -4,13 +4,13 @@ import { Player } from './Player';
 export class CameraManager {
   public readonly camera: THREE.OrthographicCamera;
   private readonly baseFollowOffset = new THREE.Vector3(1, 0.92, 1).normalize().multiplyScalar(30);
-  private readonly lookOffset = new THREE.Vector3(0, 0.75, 0);
+  private readonly lookOffset = new THREE.Vector3(0, 0.45, 0);
   private readonly desiredCameraPosition = new THREE.Vector3();
   private readonly desiredLookTarget = new THREE.Vector3();
   private readonly moveQuaternion = new THREE.Quaternion();
   private readonly snappedCameraPosition = new THREE.Vector3();
   private readonly rotatedOffset = new THREE.Vector3();
-  private readonly frustumHeight = 17;
+  private readonly frustumHeight = 14.5;
   private readonly dragSensitivity = 0.008;
   private azimuth = -Math.PI / 4 - 0.58;
   private isDragging = false;
