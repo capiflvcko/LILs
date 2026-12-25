@@ -20,7 +20,7 @@ export class CameraManager {
     this.camera = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 300);
     this.handleResize();
 
-    window.addEventListener('mousedown', event => {
+    window.addEventListener('pointerdown', event => {
       if (event.button !== 0) {
         return;
       }
@@ -29,15 +29,15 @@ export class CameraManager {
       this.lastPointerX = event.clientX;
     });
 
-    window.addEventListener('mouseup', () => {
+    window.addEventListener('pointerup', () => {
       this.isDragging = false;
     });
 
-    window.addEventListener('mouseleave', () => {
+    window.addEventListener('pointerleave', () => {
       this.isDragging = false;
     });
 
-    window.addEventListener('mousemove', event => {
+    window.addEventListener('pointermove', event => {
       if (!this.isDragging) {
         return;
       }

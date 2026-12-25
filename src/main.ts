@@ -59,6 +59,7 @@ async function start() {
   document.body.appendChild(dayNightOverlay);
 
   const dayNightChip = document.createElement('div');
+  dayNightChip.id = 'cycle';
   dayNightChip.style.position = 'fixed';
   dayNightChip.style.right = '20px';
   dayNightChip.style.top = '20px';

@@ -4,441 +4,64 @@ import RAPIER from '@dimforge/rapier3d-compat';
 const SPEED = 5;
 const FRONT_VIEW_YAW = Math.PI / 2;
 
-type PixelTexturePainter = (ctx: CanvasRenderingContext2D) => void;
+
 type PlayerView = 'front' | 'back' | 'side';
 
 function wrapAngle(angle: number) {
   return THREE.MathUtils.euclideanModulo(angle + Math.PI, Math.PI * 2) - Math.PI;
 }
 
-function createNearestTexture(
-  width: number,
-  height: number,
-  painter: PixelTexturePainter
-): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
+// Pixel bounds in the transparent 1536 × 1024 concept sheet.
+// The side profile faces screen right. Each pose shares the same waist and sole line.
+const poses = {
+  front: { left: 46, right: 366, center: 205 },
+  side: { left: 373, right: 592, center: 479 },
+  back: { left: 604, right: 925, center: 765 }
+};
 
-  const ctx = canvas.getContext('2d');
-  if (!ctx) {
-    throw new Error('Unable to create player texture');
-  }
-
-  ctx.imageSmoothingEnabled = false;
-  painter(ctx);
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.magFilter = THREE.NearestFilter;
-  texture.minFilter = THREE.NearestFilter;
-  texture.generateMipmaps = false;
-  return texture;
-}
-
-function drawMusicGear(ctx: CanvasRenderingContext2D, view: PlayerView) {
-  const dark = '#24262c';
-  const metal = '#a4a8b1';
-  const highlight = '#d9dce2';
-  const accent = '#ee8e35';
-  const block = (color: string, x: number, y: number, w: number, h: number) => {
-    ctx.fillStyle = color;
-    ctx.fillRect(x, y, w, h);
-  };
-
-  // Headphones rest below the face so the eyes remain readable from above.
-  if (view === 'side') {
-    block(metal, 17, 29, 10, 2);
-    block(dark, 23, 29, 5, 7);
-    block(highlight, 25, 31, 2, 2);
-  } else {
-    block(metal, 16, 29, 16, 2);
-    block(dark, 14, 29, 5, 8);
-    block(dark, 29, 29, 5, 8);
-    block(highlight, 15, 31, 2, 3);
-    block(highlight, 31, 31, 2, 3);
-  }
-
-  // A short stepped strap reads as a diagonal at the sprite's small size.
-  if (view === 'side') {
-    block(metal, 23, 35, 2, 5);
-    block(metal, 21, 40, 2, 5);
-    block(metal, 19, 45, 2, 3);
-    block(dark, 17, 46, 9, 8);
-    block(metal, 18, 47, 6, 1);
-    block(accent, 24, 49, 1, 3);
-  } else {
-    const reverse = view === 'back';
-    for (let i = 0; i < 5; i++) {
-      block(metal, reverse ? 31 - i * 3 : 15 + i * 3, 36 + i * 3, 2, 3);
-    }
-    const bagX = reverse ? 12 : 9;
-    block(dark, bagX, 47, 11, 9);
-    block(metal, bagX + 1, 48, 8, 1);
-    block(accent, bagX + 9, 50, 1, 4);
-    block(highlight, bagX + 4, 51, 1, 3);
-    block(highlight, bagX + 6, 50, 1, 4);
-    block(highlight, bagX + 8, 51, 1, 3);
-  }
+const sheet = new Image();
+export async function loadPlayerArt() {
+  sheet.src = new URL('../../refs/main-character-redesign-concept.png', import.meta.url).href;
+  await sheet.decode();
 }
 
 function createPlayerTexture(view: PlayerView, variant: 'idle' | 'step-left' | 'step-right') {
-  return createNearestTexture(48, 72, ctx => {
-    const maskDark = '#3a3b40';
-    const maskLight = '#56575d';
-    const maskEdge = '#28292d';
-    const skin = '#7b5031';
-    const skinLight = '#9f6d45';
-    const eyeWhite = '#f5ecdf';
-    const eyeDark = '#34251f';
-    const hoodie = '#09090b';
-    const hoodieShade = '#17181d';
-    const hoodieTrim = '#f3f3f0';
-    const shirtPanel = '#1d2028';
-    const shirtText = '#f4f3ef';
-    const jeans = '#bfe5fb';
-    const jeansShade = '#9dcee6';
-    const jeansLight = '#e4f6ff';
-    const jeansWear = '#8b6d52';
-    const shoes = '#f5f7fb';
-    const shoesShade = '#c7cfda';
-    const sole = '#a9b1be';
-    const chain = '#d4d9de';
-    const leftArmY = variant === 'step-left' ? 37 : 36;
-    const rightArmY = variant === 'step-right' ? 37 : 36;
-    const leftHandY = variant === 'step-left' ? 53 : 51;
-    const rightHandY = variant === 'step-right' ? 52 : 48;
-    const leftLegX =
-      view === 'front' || view === 'back'
-        ? variant === 'step-left'
-          ? 11
-          : variant === 'step-right'
-            ? 15
-            : 14
-        : 14;
-    const rightLegX =
-      view === 'front' || view === 'back'
-        ? variant === 'step-right'
-          ? 29
-          : variant === 'step-left'
-            ? 25
-            : 26
-        : 26;
-    const leftLegY = variant === 'step-left' ? 50 : 52;
-    const rightLegY = variant === 'step-right' ? 50 : 52;
-    const leftLegHeight = variant === 'step-left' ? 16 : 14;
-    const rightLegHeight = variant === 'step-right' ? 16 : 14;
-    const leftShoeY = variant === 'step-left' ? 65 : 66;
-    const rightShoeY = variant === 'step-right' ? 65 : 66;
-
-    ctx.clearRect(0, 0, 48, 72);
-
-    if (view === 'back') {
-      const backLeftArmY = variant === 'step-left' ? 37 : 36;
-      const backRightArmY = variant === 'step-right' ? 37 : 36;
-
-      ctx.fillStyle = maskDark;
-      ctx.fillRect(16, 2, 14, 3);
-      ctx.fillRect(15, 5, 16, 3);
-      ctx.fillRect(14, 8, 18, 21);
-      ctx.fillRect(18, 28, 10, 6);
-      ctx.fillStyle = maskEdge;
-      ctx.fillRect(14, 8, 1, 21);
-      ctx.fillRect(31, 8, 1, 21);
-
-      ctx.fillStyle = maskLight;
-      ctx.fillRect(18, 3, 10, 2);
-      ctx.fillRect(17, 5, 12, 2);
-      ctx.fillRect(17, 9, 12, 16);
-      ctx.fillRect(20, 25, 6, 2);
-
-      ctx.fillStyle = hoodie;
-      ctx.fillRect(12, 31, 24, 5);
-      ctx.fillRect(11, 36, 26, 18);
-      ctx.fillRect(7, backLeftArmY, 6, 18);
-      ctx.fillRect(35, backRightArmY, 6, 17);
-      ctx.fillRect(18, 28, 12, 6);
-
-      ctx.fillStyle = hoodieShade;
-      ctx.fillRect(15, 34, 4, 16);
-      ctx.fillRect(29, 34, 4, 16);
-      ctx.fillRect(22, 31, 4, 20);
-      ctx.fillRect(18, 37, 12, 2);
-      ctx.fillStyle = hoodieTrim;
-      ctx.fillRect(16, 34, 1, 13);
-      ctx.fillRect(31, 34, 1, 13);
-
-      ctx.fillStyle = skin;
-      ctx.fillRect(21, 35, 6, 4);
-
-      ctx.fillStyle = jeans;
-      ctx.fillRect(leftLegX, leftLegY, 8, leftLegHeight);
-      ctx.fillRect(rightLegX, rightLegY, 8, rightLegHeight);
-      ctx.fillStyle = jeansShade;
-      ctx.fillRect(leftLegX + 2, leftLegY, 4, leftLegHeight);
-      ctx.fillRect(rightLegX + 2, rightLegY, 4, rightLegHeight);
-      ctx.fillStyle = jeansLight;
-      ctx.fillRect(leftLegX + 1, leftLegY + 2, 5, 1);
-      ctx.fillRect(rightLegX + 1, rightLegY + 2, 5, 1);
-      ctx.fillRect(leftLegX + 1, 58, 3, 4);
-      ctx.fillRect(rightLegX + 2, 58, 3, 4);
-      ctx.fillStyle = jeansWear;
-      [
-        [leftLegX + 1, 56],
-        [leftLegX + 4, 63],
-        [rightLegX + 2, 55],
-        [rightLegX + 4, 63]
-      ].forEach(([x, y]) => {
-        ctx.fillRect(x, y, 2, 1);
-        ctx.fillRect(x + 1, y + 1, 1, 1);
-      });
-
-      ctx.fillStyle = shoes;
-      ctx.fillRect(leftLegX - 2, leftShoeY, 10, 4);
-      ctx.fillRect(rightLegX - 2, rightShoeY, 10, 4);
-      ctx.fillStyle = shoesShade;
-      ctx.fillRect(leftLegX, leftShoeY + 1, 6, 1);
-      ctx.fillRect(rightLegX, rightShoeY + 1, 6, 1);
-      ctx.fillStyle = sole;
-      ctx.fillRect(leftLegX - 1, leftShoeY + 4, 8, 1);
-      ctx.fillRect(rightLegX - 1, rightShoeY + 4, 8, 1);
-      drawMusicGear(ctx, view);
-      return;
+  const canvas = document.createElement('canvas');
+  canvas.width = 240;
+  canvas.height = 384;
+  const ctx = canvas.getContext('2d')!;
+  const { left, right, center } = poses[view];
+  const step = variant === 'idle' ? 0 : variant === 'step-left' ? 1 : -1;
+  // Shorter legs and a wider upper body match the small overworld portrait.
+  const waist = 248;
+  const width = (right - left) * 0.59;
+  const x = 120 - (center - left) * 0.59;
+  const legHeight = canvas.height - waist;
+  if (view === 'side') {
+    // The profile has one visible leg. Swing the far leg behind it.
+    for (const far of [true, false]) {
+      ctx.save();
+      ctx.translate(120, waist);
+      ctx.rotate((far ? 1 : -1) * step * 0.28);
+      if (far) ctx.filter = 'brightness(68%)';
+      ctx.drawImage(sheet, left, 559, right - left, 400,
+        x - 120, -5, width, legHeight + 5);
+      ctx.restore();
     }
-
-    if (view === 'side') {
-      const frontLegX = variant === 'step-right' ? 25 : 23;
-      const backLegX = variant === 'step-left' ? 15 : 17;
-      const frontLegY = variant === 'step-right' ? 48 : 51;
-      const backLegY = variant === 'step-left' ? 49 : 52;
-      const frontLegHeight = variant === 'step-right' ? 18 : 15;
-      const backLegHeight = variant === 'step-left' ? 17 : 14;
-      const frontArmY = variant === 'step-left' ? 36 : 35;
-      const rearArmY = variant === 'step-right' ? 39 : 38;
-      const frontShoeY = variant === 'step-right' ? 64 : 66;
-      const backShoeY = variant === 'step-left' ? 64 : 66;
-
-      ctx.fillStyle = maskDark;
-      ctx.fillRect(16, 2, 13, 3);
-      ctx.fillRect(15, 5, 14, 3);
-      ctx.fillRect(14, 8, 15, 20);
-      ctx.fillRect(18, 28, 8, 6);
-      ctx.fillStyle = maskEdge;
-      ctx.fillRect(14, 8, 1, 20);
-      ctx.fillRect(28, 8, 1, 20);
-
-      ctx.fillStyle = maskLight;
-      ctx.fillRect(18, 3, 8, 2);
-      ctx.fillRect(17, 5, 9, 2);
-      ctx.fillRect(17, 8, 8, 16);
-
-      ctx.fillStyle = skin;
-      ctx.fillRect(16, 13, 7, 8);
-      ctx.fillRect(22, 35, 4, 5);
-      ctx.fillStyle = skinLight;
-      ctx.fillRect(16, 13, 3, 5);
-      ctx.fillRect(22, 35, 1, 3);
-
-      ctx.fillStyle = eyeWhite;
-      ctx.fillRect(17, 14, 3, 2);
-      ctx.fillStyle = eyeDark;
-      ctx.fillRect(18, 15, 1, 1);
-      ctx.fillRect(17, 12, 3, 1);
-      ctx.fillRect(16, 17, 1, 2);
-      ctx.fillRect(17, 19, 3, 1);
-
-      ctx.fillStyle = hoodie;
-      ctx.fillRect(13, 31, 18, 5);
-      ctx.fillRect(12, 36, 20, 18);
-      ctx.fillRect(11, frontArmY, 6, 18);
-      ctx.fillRect(26, rearArmY, 4, 14);
-      ctx.fillRect(16, 27, 4, 8);
-      ctx.fillRect(20, 28, 8, 6);
-
-      ctx.fillStyle = hoodieShade;
-      ctx.fillRect(15, 33, 3, 15);
-      ctx.fillRect(25, 34, 3, 14);
-      ctx.fillRect(19, 35, 3, 14);
-      ctx.fillStyle = hoodieTrim;
-      ctx.fillRect(18, 33, 1, 13);
-      ctx.fillRect(24, 33, 1, 13);
-
-      ctx.fillStyle = shirtPanel;
-      ctx.fillRect(18, 37, 8, 13);
-      ctx.fillStyle = shirtText;
-      ctx.fillRect(19, 37, 6, 2);
-      ctx.fillRect(20, 40, 4, 1);
-      ctx.fillStyle = '#f4c85b';
-      ctx.fillRect(19, 43, 2, 3);
-      ctx.fillStyle = '#d35b61';
-      ctx.fillRect(21, 43, 2, 3);
-      ctx.fillStyle = '#7bc7f0';
-      ctx.fillRect(23, 43, 2, 3);
-      ctx.fillStyle = '#f2ede5';
-      ctx.fillRect(19, 46, 6, 3);
-
-      ctx.fillStyle = skin;
-      ctx.fillRect(12, variant === 'step-left' ? 53 : 51, 4, 4);
-      ctx.fillRect(26, 47, 3, 5);
-      ctx.fillStyle = chain;
-      ctx.fillRect(12, 54, 4, 3);
-      ctx.fillRect(15, 50, 2, 1);
-      ctx.fillRect(16, 51, 2, 1);
-
-      ctx.fillStyle = jeans;
-      ctx.fillRect(backLegX, backLegY, variant === 'step-left' ? 6 : 7, backLegHeight);
-      ctx.fillRect(frontLegX, frontLegY, variant === 'step-right' ? 9 : 8, frontLegHeight);
-      ctx.fillStyle = jeansShade;
-      ctx.fillRect(backLegX + 2, backLegY, 3, backLegHeight);
-      ctx.fillRect(frontLegX + 3, frontLegY, 3, frontLegHeight);
-      ctx.fillStyle = jeansLight;
-      ctx.fillRect(backLegX + 1, backLegY + 1, 1, backLegHeight - 2);
-      ctx.fillRect(frontLegX + 1, frontLegY + 1, 1, frontLegHeight - 2);
-      ctx.fillStyle = jeansWear;
-      [
-        [backLegX + 1, 58],
-        [frontLegX + 4, 56],
-        [frontLegX + 2, 63]
-      ].forEach(([x, y]) => {
-        ctx.fillRect(x, y, 2, 1);
-        ctx.fillRect(x + 1, y + 1, 1, 1);
-      });
-
-      ctx.fillStyle = shoes;
-      ctx.fillRect(backLegX - 1, backShoeY, variant === 'step-left' ? 7 : 8, 4);
-      ctx.fillRect(frontLegX - 1, frontShoeY, variant === 'step-right' ? 10 : 9, 4);
-      ctx.fillStyle = shoesShade;
-      ctx.fillRect(backLegX, backShoeY + 2, 5, 1);
-      ctx.fillRect(frontLegX, frontShoeY + 2, 6, 1);
-      ctx.fillStyle = sole;
-      ctx.fillRect(backLegX, backShoeY + 4, 6, 1);
-      ctx.fillRect(frontLegX, frontShoeY + 4, 7, 1);
-      drawMusicGear(ctx, view);
-      return;
+  } else {
+    for (const dir of [-1, 1]) {
+      const start = dir < 0 ? left : center;
+      const w = dir < 0 ? center - left : right - center;
+      const lift = step === dir ? 17 : 0;
+      ctx.drawImage(sheet, start, 559, w, 400,
+        120 + (start - center) * 0.59, waist - 5, w * 0.59, legHeight + 5 - lift);
     }
-
-    ctx.fillStyle = maskDark;
-    ctx.fillRect(16, 2, 14, 3);
-    ctx.fillRect(15, 5, 16, 3);
-    ctx.fillRect(14, 8, 18, 20);
-    ctx.fillRect(16, 28, 14, 7);
-    ctx.fillStyle = maskEdge;
-    ctx.fillRect(14, 8, 1, 20);
-    ctx.fillRect(31, 8, 1, 20);
-    ctx.fillRect(16, 28, 1, 7);
-    ctx.fillRect(29, 28, 1, 7);
-
-    ctx.fillStyle = maskLight;
-    ctx.fillRect(18, 3, 10, 2);
-    ctx.fillRect(17, 5, 12, 2);
-    ctx.fillRect(16, 8, 5, 16);
-    ctx.fillRect(21, 8, 9, 3);
-    ctx.fillRect(21, 22, 5, 3);
-
-    ctx.fillStyle = skin;
-    ctx.fillRect(17, 13, 13, 6);
-    ctx.fillRect(22, 35, 5, 5);
-    ctx.fillStyle = skinLight;
-    ctx.fillRect(18, 13, 4, 4);
-    ctx.fillRect(24, 35, 1, 3);
-
-    ctx.fillStyle = eyeWhite;
-    ctx.fillRect(18, 14, 4, 2);
-    ctx.fillRect(25, 14, 4, 2);
-    ctx.fillStyle = eyeDark;
-    ctx.fillRect(20, 15, 1, 1);
-    ctx.fillRect(27, 15, 1, 1);
-    ctx.fillRect(18, 12, 4, 1);
-    ctx.fillRect(25, 12, 4, 1);
-    ctx.fillRect(22, 16, 3, 3);
-    ctx.fillRect(21, 19, 6, 1);
-
-    ctx.fillStyle = hoodie;
-    ctx.fillRect(12, 31, 24, 5);
-    ctx.fillRect(11, 36, 26, 18);
-    ctx.fillRect(7, leftArmY, 6, 18);
-    ctx.fillRect(35, rightArmY, 6, 17);
-    ctx.fillRect(14, 26, 4, 10);
-    ctx.fillRect(30, 26, 4, 10);
-    ctx.fillRect(18, 28, 12, 6);
-
-    ctx.fillStyle = hoodieShade;
-    ctx.fillRect(15, 33, 4, 16);
-    ctx.fillRect(29, 33, 4, 16);
-    ctx.fillRect(14, 28, 3, 8);
-    ctx.fillStyle = hoodieTrim;
-    ctx.fillRect(16, 33, 1, 13);
-    ctx.fillRect(31, 33, 1, 13);
-    ctx.fillRect(20, 34, 1, 4);
-    ctx.fillRect(27, 34, 1, 4);
-
-    ctx.fillStyle = shirtPanel;
-    ctx.fillRect(18, 37, 12, 14);
-    ctx.fillStyle = shirtText;
-    ctx.fillRect(19, 37, 10, 2);
-    ctx.fillRect(21, 40, 6, 1);
-    ctx.fillRect(20, 42, 8, 1);
-    ctx.fillStyle = '#f4c85b';
-    ctx.fillRect(19, 43, 3, 3);
-    ctx.fillStyle = '#d35b61';
-    ctx.fillRect(22, 43, 3, 3);
-    ctx.fillStyle = '#7bc7f0';
-    ctx.fillRect(25, 43, 3, 3);
-    ctx.fillStyle = '#f2ede5';
-    ctx.fillRect(20, 46, 8, 3);
-    ctx.fillRect(19, 49, 10, 1);
-
-    ctx.fillStyle = skin;
-    ctx.fillRect(8, leftHandY, 4, 4);
-    ctx.fillRect(34, rightHandY, 4, 4);
-    ctx.fillRect(29, 45, 4, 7);
-
-    ctx.fillStyle = chain;
-    ctx.fillRect(14, 50, 3, 1);
-    ctx.fillRect(15, 51, 3, 1);
-    ctx.fillRect(16, 52, 3, 1);
-    ctx.fillRect(15, 53, 3, 1);
-    ctx.fillRect(32, 45, 1, 6);
-    ctx.fillRect(12, 54, 5, 3);
-
-    ctx.fillStyle = jeans;
-    ctx.fillRect(leftLegX, leftLegY, 8, leftLegHeight);
-    ctx.fillRect(rightLegX, rightLegY, 8, rightLegHeight);
-    ctx.fillStyle = jeansShade;
-    ctx.fillRect(leftLegX + 2, leftLegY, 4, leftLegHeight);
-    ctx.fillRect(rightLegX + 2, rightLegY, 4, rightLegHeight);
-    ctx.fillStyle = jeansLight;
-    ctx.fillRect(leftLegX + 1, leftLegY + 1, 1, leftLegHeight - 2);
-    ctx.fillRect(rightLegX + 1, rightLegY + 1, 1, rightLegHeight - 2);
-    ctx.fillStyle = jeansWear;
-    [
-      [leftLegX + 1, 56],
-      [leftLegX + 4, 60],
-      [leftLegX + 1, 64],
-      [rightLegX + 3, 55],
-      [rightLegX + 1, 59],
-      [rightLegX + 4, 63],
-      [rightLegX + 1, 67]
-    ].forEach(([x, y]) => {
-      ctx.fillRect(x, y, 2, 1);
-      ctx.fillRect(x + 1, y + 1, 1, 1);
-    });
-    ctx.fillStyle = hoodieShade;
-    ctx.fillRect(19, 49, 3, 3);
-    ctx.fillRect(28, 49, 3, 3);
-
-    ctx.fillStyle = shoes;
-    ctx.fillRect(leftLegX - 2, leftShoeY, 10, 4);
-    ctx.fillRect(rightLegX - 2, rightShoeY, 10, 4);
-    ctx.fillStyle = shoesShade;
-    ctx.fillRect(leftLegX - 1, leftShoeY + 2, 8, 1);
-    ctx.fillRect(rightLegX - 1, rightShoeY + 2, 8, 1);
-    ctx.fillRect(leftLegX, leftShoeY + 1, 6, 1);
-    ctx.fillRect(rightLegX, rightShoeY + 1, 6, 1);
-    ctx.fillStyle = sole;
-    ctx.fillRect(leftLegX - 1, leftShoeY + 4, 8, 1);
-    ctx.fillRect(rightLegX - 1, rightShoeY + 4, 8, 1);
-    drawMusicGear(ctx, view);
-  });
+  }
+  ctx.drawImage(sheet, left, 61, right - left, 510, x, 0, width, waist);
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.magFilter = THREE.NearestFilter;
+  return map;
 }
 
 export class Player {
@@ -449,9 +72,9 @@ export class Player {
   private readonly collider: RAPIER.Collider;
   private readonly controller: RAPIER.KinematicCharacterController;
   private readonly spriteRig: THREE.Group;
-  private readonly spriteMaterials: THREE.MeshBasicMaterial[];
+  private readonly spriteMaterial: THREE.MeshBasicMaterial;
   private readonly shadow: THREE.Mesh;
-  private readonly baseSpriteScale = new THREE.Vector3(3.2, 4.8, 1);
+  private readonly baseSpriteScale = new THREE.Vector3(3, 4.8, 1);
   private readonly frameTextures = {
     front: {
       idle: createPlayerTexture('front', 'idle'),
@@ -491,68 +114,24 @@ export class Player {
     this.mesh.add(this.head);
 
     this.shadow = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.2, 1.1),
+      new THREE.CircleGeometry(0.96, 24),
       new THREE.MeshBasicMaterial({ color: 0x2d2319, transparent: true, opacity: 0.26 })
     );
     this.shadow.rotation.x = -Math.PI / 2;
     this.shadow.rotation.z = 0.55;
-    this.shadow.position.set(-0.08, -1.12, 0.08);
+    this.shadow.position.set(-0.08, -0.73, 0.08);
     this.mesh.add(this.shadow);
 
     const planeGeometry = new THREE.PlaneGeometry(this.baseSpriteScale.x, this.baseSpriteScale.y);
     planeGeometry.translate(0, this.baseSpriteScale.y / 2, 0);
-    const shellGeometry = new THREE.PlaneGeometry(
-      this.baseSpriteScale.x * 1.08,
-      this.baseSpriteScale.y * 1.05
-    );
-    shellGeometry.translate(0, (this.baseSpriteScale.y * 1.05) / 2, 0);
-    this.spriteMaterials = [];
     this.spriteRig = new THREE.Group();
-    this.spriteRig.position.set(0, -1.12, 0);
-    const cardDepths = [-0.18, -0.12, -0.06, 0, 0.06, 0.12, 0.18];
-    const maxCardDepth = Math.max(...cardDepths.map(depth => Math.abs(depth)));
-    const cardStack = new THREE.Group();
-
-    const shellMaterial = new THREE.MeshBasicMaterial({
+    this.spriteMaterial = new THREE.MeshBasicMaterial({
       map: this.frameTextures.front.idle,
-      color: 0x20242a,
-      transparent: true,
-      alphaTest: 0.12,
-      opacity: 0.84,
-      depthWrite: false,
-      side: THREE.DoubleSide
+      alphaTest: 0.82,
+      side: THREE.DoubleSide,
+      toneMapped: false
     });
-    const shellPlane = new THREE.Mesh(shellGeometry, shellMaterial);
-    shellPlane.position.z = -0.28;
-    shellPlane.position.y = -0.03;
-    shellPlane.renderOrder = 20;
-    cardStack.add(shellPlane);
-    this.spriteMaterials.push(shellMaterial);
-
-    cardDepths.forEach((depth, index) => {
-      const normalizedDepth = Math.abs(depth) / maxCardDepth;
-      const depthTint = index === Math.floor(cardDepths.length / 2) ? 0xffffff : 0xe0e7f0;
-      const material = new THREE.MeshBasicMaterial({
-        map: this.frameTextures.front.idle,
-        color: depthTint,
-        transparent: true,
-        alphaTest: 0.12,
-        opacity: 1 - normalizedDepth * 0.08,
-        depthWrite: false,
-        side: THREE.DoubleSide
-      });
-      const plane = new THREE.Mesh(planeGeometry.clone(), material);
-      plane.position.z = depth;
-      const thicknessScale = 1 + normalizedDepth * 0.028;
-      plane.scale.set(thicknessScale, 1 + normalizedDepth * 0.018, 1);
-      plane.position.y = -normalizedDepth * 0.018;
-      plane.renderOrder = 22 + index;
-      cardStack.add(plane);
-      this.spriteMaterials.push(material);
-    });
-
-    this.spriteRig.add(cardStack);
-
+    this.spriteRig.add(new THREE.Mesh(planeGeometry, this.spriteMaterial));
     this.mesh.add(this.spriteRig);
     this.shadow.renderOrder = 18;
 
@@ -619,25 +198,26 @@ export class Player {
 
     playerToCamera.normalize();
     const yaw = Math.atan2(playerToCamera.x, playerToCamera.z);
+    this.activeViewYaw = yaw;
     const relativeYaw = wrapAngle(yaw - this.bodyYaw);
     const absRelativeYaw = Math.abs(relativeYaw);
 
     if (absRelativeYaw <= Math.PI / 4) {
       this.activeView = 'front';
-      this.activeViewYaw = this.bodyYaw;
+
       this.sideMirror = 1;
       return;
     }
 
     if (absRelativeYaw >= (Math.PI * 3) / 4) {
       this.activeView = 'back';
-      this.activeViewYaw = this.bodyYaw + Math.PI;
+
       this.sideMirror = 1;
       return;
     }
 
     this.activeView = 'side';
-    this.activeViewYaw = this.bodyYaw + (relativeYaw > 0 ? Math.PI / 2 : -Math.PI / 2);
+
     this.sideMirror = relativeYaw > 0 ? -1 : 1;
   }
 
@@ -748,28 +328,21 @@ export class Player {
     const walkTurn = this.isMoving ? stridePhase * 0.016 : 0;
     this.head.position.y = 0.92 + rideLift + bob * 0.35;
     this.head.position.x = -hipShift * 0.18;
-    this.spriteRig.position.set(hipShift, -1.12 + rideLift + bob, walkSway);
+    this.spriteRig.position.set(hipShift, -0.73 + rideLift + bob, walkSway);
     this.spriteRig.rotation.y = this.activeViewYaw + walkTurn;
     this.spriteRig.scale.set(
       this.activeView === 'side' ? this.sideMirror : 1,
       1 + (this.ridingSkateboard ? 0.02 : 0),
       1
     );
-    this.shadow.scale.set(1 - Math.abs(bob) * 0.6, 1, 1 - Math.abs(bob) * 0.45);
+    this.shadow.scale.set(1 - Math.abs(bob) * 0.6, 0.72, 1);
     this.shadow.rotation.z = 0.55;
     (this.shadow.material as THREE.MeshBasicMaterial).opacity = this.ridingSkateboard ? 0.18 : 0.26;
 
     const activeFrames = this.frameTextures[this.activeView];
-    let frame = activeFrames.idle;
-    if (this.isMoving) {
-      frame = Math.sin(this.bobTime) > 0 ? activeFrames.stepLeft : activeFrames.stepRight;
-    }
-
-    this.spriteMaterials.forEach(material => {
-      if (material.map !== frame) {
-        material.map = frame;
-        material.needsUpdate = true;
-      }
-    });
+    const walking = this.isMoving && !this.ridingSkateboard;
+    this.spriteMaterial.map = !walking || Math.abs(stridePhase) < 0.38
+      ? activeFrames.idle
+      : stridePhase > 0 ? activeFrames.stepLeft : activeFrames.stepRight;
   }
 }

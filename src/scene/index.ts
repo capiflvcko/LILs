@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { Player } from './Player';
+import { Player, loadPlayerArt } from './Player';
 import { loadWorld } from './World';
 import { CameraManager } from './CameraManager';
 
-const PIXEL_SCALE = 2;
+
 
 function resizeRenderer(renderer: THREE.WebGLRenderer) {
-  const width = Math.max(320, Math.floor(window.innerWidth / PIXEL_SCALE));
-  const height = Math.max(180, Math.floor(window.innerHeight / PIXEL_SCALE));
+  const width = Math.max(320, Math.floor(window.innerWidth));
+  const height = Math.max(180, Math.floor(window.innerHeight));
 
   renderer.setSize(width, height, false);
   renderer.domElement.style.width = `${window.innerWidth}px`;
@@ -16,10 +16,10 @@ function resizeRenderer(renderer: THREE.WebGLRenderer) {
 }
 
 export async function initScene() {
-  await RAPIER.init();
+  await Promise.all([RAPIER.init(), loadPlayerArt()]);
   const scene = new THREE.Scene();
   const renderer = new THREE.WebGLRenderer({ antialias: false });
-  renderer.setPixelRatio(1);
+  renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio));
   resizeRenderer(renderer);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.BasicShadowMap;
