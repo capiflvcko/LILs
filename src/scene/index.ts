@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { Player, loadPlayerArt } from './Player';
+import { Player } from './Player';
 import { loadWorld } from './World';
 import { CameraManager } from './CameraManager';
 
@@ -16,7 +16,7 @@ function resizeRenderer(renderer: THREE.WebGLRenderer) {
 }
 
 export async function initScene() {
-  await Promise.all([RAPIER.init(), loadPlayerArt()]);
+  await RAPIER.init();
   const scene = new THREE.Scene();
   const renderer = new THREE.WebGLRenderer({ antialias: false });
   renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio));
